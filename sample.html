@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Memories Slideshow</title>
+
+<!-- ✅ Prevent search engines from indexing -->
+<meta name="robots" content="noindex, nofollow" />
+
+<style>
+  :root{
+    --bg:#0f1720;
+    --fg:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:Arial, Helvetica, sans-serif}
+  .slideshow{
+    width:100%;
+    max-width:900px;
+    margin:20px auto;
+    position:relative;
+    aspect-ratio:16/9;
+    background:#000;
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .slides{position:absolute;inset:0;}
+  .slide{
+    position:absolute;inset:0;
+    opacity:0;transition:opacity .7s ease;
+    display:flex;align-items:center;justify-content:center;
+    pointer-events:none;
+  }
+  .slide.active{opacity:1;pointer-events:auto;}
+  .slide .img{
+    position:absolute;inset:0;
+    background-size:cover;
+    background-position:center;
+  }
+  .caption{
+    position:absolute;
+    bottom:20px;
+    left:20px;
+    right:20px;
+    background:rgba(0,0,0,0.5);
+    padding:14px;
+    border-radius:8px;
+    font-size:18px;
+    color:#fff;
+  }
+  .control{
+    position:absolute;top:50%;
+    transform:translateY(-50%);
+    background:rgba(0,0,0,0.4);
+    border:0;
+    color:#fff;
+    font-size:30px;
+    width:50px;
+    height:50px;
+    cursor:pointer;
+  }
+  .left{left:10px}
+  .right{right:10px}
+  .dots{
+    position:absolute;bottom:10px;left:50%;
+    transform:translateX(-50%);
+    display:flex;gap:6px;
+  }
+  .dot{
+    width:12px;height:12px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.4);
+    cursor:pointer;
+  }
+  .dot.active{background:#fff;}
+</style>
+</head>
+<body>
+
+<!-- ✅ BACKGROUND MUSIC -->
+<audio id="bgMusic" src="music.mp3" loop></audio>
+
+
+<h2 style="text-align:center;margin:15px 0;color:#fff;">Memories Slideshow</h2>
+
+<div class="slideshow" id="slideshow">
+  <div class="slides" id="slides"></div>
+
+  <button class="control left" id="prevBtn">&#10094;</button>
+  <button class="control right" id="nextBtn">&#10095;</button>
+
+  <div class="dots" id="dots"></div>
+</div>
+
+
+<script>
+/* ✅ EDIT SLIDES HERE */
+const slidesData = [
+  { src: "https://picsum.photos/id/1011/1600/900", caption: "At the beach — amazing day!" },
+  { src: "https://picsum.photos/id/1027/1600/900", caption: "The world feels beautiful with you." },
+  { src: "https://picsum.photos/id/1035/1600/900", caption: "We laughed until it hurt!" }
+];
+
+
+/* ==== BUILD SLIDES ==== */
+const slidesContainer = document.getElementById("slides");
+const dotsContainer = document.getElementById("dots");
+
+slidesData.forEach((s,i)=>{
+  const slide = document.createElement("div");
+  slide.className = "slide";
+
+  const img = document.createElement("div");
+  img.className = "img";
+  img.style.backgroundImage = `url("${s.src}")`;
+
+  const caption = document.createElement("div");
+  caption.className = "caption";
+  caption.id = "caption-" + i;
+
+  slide.appendChild(img);
+  slide.appendChild(caption);
+  slidesContainer.appendChild(slide);
+
+  const dot = document.createElement("div");
+  dot.className = "dot";
+  dot.addEventListener("click",()=> goToSlide(i));
+  dotsContainer.appendChild(dot);
+});
+
+
+let currentIndex = 0;
+let typingTimer = null;
+let isTyping = false;
+const TYPE_SPEED = 40;
+
+
+/* ==== SET ACTIVE ==== */
+function setActive(index){
+  document.querySelectorAll(".slide").forEach(s=> s.classList.remove("active"));
+  document.querySelectorAll(".dot").forEach(d=> d.classList.remove("active"));
+
+  const slides = document.querySelectorAll(".slide");
+  slides[index].classList.add("active");
+
+  const dots = document.querySelectorAll(".dot");
+  dots[index].classList.add("active");
+}
+
+
+/* ==== TYPE CAPTION ==== */
+function typeCaption(index){
+  return new Promise(res=>{
+    clearInterval(typingTimer);
+    const capEl = document.getElementById("caption-"+index);
+    const full = slidesData[index].caption || "";
+    capEl.textContent = "";
+    let i = 0;
+    isTyping = true;
+
+    typingTimer = setInterval(()=>{
+      i++;
+      capEl.textContent = full.substring(0,i);
+      if(i >= full.length){
+        clearInterval(typingTimer);
+        isTyping = false;
+        res();
+      }
+    }, TYPE_SPEED);
+  });
+}
+
+
+/* ==== GO TO SLIDE ==== */
+async function goToSlide(index){
+  if(index < 0) index = slidesData.length - 1;
+  if(index >= slidesData.length) index = 0;
+  currentIndex = index;
+  setActive(index);
+  await typeCaption(index);
+}
+
+document.getElementById("prevBtn").onclick = ()=> goToSlide(currentIndex-1);
+document.getElementById("nextBtn").onclick = ()=> goToSlide(currentIndex+1);
+
+
+/* ==== INIT ==== */
+(async function(){
+  setActive(0);
+  await typeCaption(0);
+})();
+
+
+/* ✅ BACKGROUND MUSIC AUTO-START AFTER USER ACTION */
+const bgMusic = document.getElementById("bgMusic");
+
+function startMusicOnce(){
+  bgMusic.play().catch(()=>{});
+  document.removeEventListener("click", startMusicOnce);
+  document.removeEventListener("keydown", startMusicOnce);
+}
+
+document.addEventListener("click", startMusicOnce);
+document.addEventListener("keydown", startMusicOnce);
+</script>
+
+</body>
+</html>
